@@ -1,0 +1,120 @@
+==================================================
+TASK 01 — NMAP ASSESSMENT
+Target: scanme.nmap.org
+Resolved IPv4: 45.33.32.156
+Resolved IPv6: 2600:3c01::f03c:91ff:fe18:bb2f
+Assessment Type: Permitted network reconnaissance and service identification
+Tool: Nmap
+Testing Date: 02 December 2026
+Testing Time: Not recorded in the source notes
+==================================================
+
+TEST 01: HOST CONNECTIVITY VERIFICATION
+
+Command:
+ping scanme.nmap.org
+
+Observation:
+The target resolved to an IPv6 address and responded to all four ICMP echo requests.
+
+Results:
+- Packets sent: 4
+- Packets received: 4
+- Packet loss: 0%
+- Average response time: 341 ms
+
+Description:
+The ping utility uses ICMP echo requests and replies to check basic network reachability.
+
+Interpretation:
+The target was reachable through ICMP during this test. This confirms basic connectivity but does not establish the security of the host.
+
+Risk Assessment:
+Informational. This was a connectivity and target-identification check, not a vulnerability finding.
+
+Evidence:
+Task-01/01-Nmap/Images/Task-01-01-Nmap-Images-001-Ping-Test.png
+
+--------------------------------------------------
+
+TEST 02: TCP CONNECT SCAN
+
+Command:
+nmap -sT scanme.nmap.org
+
+Observation:
+The scan identified three open TCP ports, four filtered ports, and 993 closed TCP ports.
+
+Open ports:
+- 22/tcp — SSH
+- 80/tcp — HTTP
+- 9929/tcp — Nping Echo
+
+Filtered ports:
+- 25/tcp — SMTP
+- 135/tcp — MSRPC
+- 139/tcp — NetBIOS-SSN
+- 445/tcp — Microsoft-DS
+
+Description:
+A TCP connect scan attempts to establish TCP connections to the selected ports and reports the states observed by Nmap.
+
+Explanation:
+Open ports indicate services accepting connections. Filtered ports indicate that filtering or network controls prevented Nmap from determining whether the ports were open or closed.
+
+Interpretation:
+SSH, HTTP, and Nping Echo were accessible on the target during the scan. The filtered ports could not be conclusively classified as open or closed. The presence of an open port does not, by itself, demonstrate a vulnerability.
+
+Risk Assessment:
+Exposure requiring service review. No vulnerability was confirmed through port-state identification alone.
+
+Remediation:
+The system owner should verify that each exposed service is required, restrict unnecessary services, apply suitable network access controls, and keep exposed services securely configured and updated.
+
+Evidence:
+Task-01/01-Nmap/Images/Task-01-01-Nmap-Images-002-TCP-Connect-Scan.png
+
+--------------------------------------------------
+
+TEST 03: SERVICE AND VERSION DETECTION
+
+Command:
+nmap -sV scanme.nmap.org
+
+Observation:
+Nmap identified the following services and version information:
+
+- Port 22: OpenSSH 6.6.1p1 Ubuntu 2ubuntu2.13
+- Port 80: Apache httpd 2.4.7 (Ubuntu)
+- Port 9929: Nping Echo
+
+The captured Nmap output also identified the operating system family as Linux.
+
+Description:
+Service and version detection sends probes to accessible ports to identify the services and software versions responding on those ports.
+
+Explanation:
+Software version information can help an assessor identify products that may require patch or lifecycle review. However, a reported upstream version string does not always reveal the complete patch status of a distribution-managed package.
+
+Interpretation:
+The reported OpenSSH and Apache versions warrant review by the system owner. The scan does not establish whether either installation is vulnerable, unsupported, or missing security patches.
+
+Cross-Tool Corroboration:
+The Apache version was also visible in the HTTP response information inspected with OWASP ZAP and Chrome Developer Tools. The corroborating evidence is documented in:
+- OWASP ZAP — TEST 02: APACHE HTTP SERVER VERSION DISCLOSURE
+- Browser Developer Tools — TEST 02: SERVER VERSION DISCLOSURE — ADDITIONAL VERIFICATION
+
+The matching Apache banner corroborates the version disclosure. It does not independently confirm the presence of an exploitable Apache vulnerability.
+
+Risk Assessment:
+Version information requiring patch-status verification. No software vulnerability was confirmed by this scan alone.
+
+Remediation:
+The system owner should verify the installed OpenSSH and Apache package versions, their vendor security advisories, and their applied patch status. Apply required security updates and replace unsupported software where necessary.
+
+Evidence:
+Task-01/01-Nmap/Images/Task-01-01-Nmap-Images-003-Service-Version-Detection.png
+
+==================================================
+END OF NMAP FINDINGS
+==================================================

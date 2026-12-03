@@ -1,0 +1,330 @@
+==================================================
+TASK 01 — BROWSER DEVELOPER TOOLS ASSESSMENT
+Target: scanme.nmap.org
+Primary URL: http://scanme.nmap.org/
+Assessment Type: Read-Only Browser Inspection
+Tool: Chrome Developer Tools
+Testing Date: 03 December 2026
+Testing Time: Not recorded in the source notes
+==================================================
+
+TEST 01: MAIN DOCUMENT REQUEST ANALYSIS
+
+Observation:
+The main document request to the target website completed successfully.
+
+Request URL:
+http://scanme.nmap.org/
+
+Request Method:
+GET
+
+Status Code:
+200 OK
+
+Remote Address:
+45.33.32.156:80
+
+Content-Type:
+text/html
+
+Content-Encoding:
+gzip
+
+Referrer Policy:
+strict-origin-when-cross-origin
+
+Description:
+The Network panel in Chrome Developer Tools provides information about HTTP requests and responses exchanged between the browser and the website.
+
+Interpretation:
+The target returned the requested webpage with HTTP status 200 OK. The remote IPv4 address matches the address recorded during the Nmap assessment.
+
+This provides a baseline confirmation that the browser communicated with the same target examined during the network scan. It is not a security vulnerability finding.
+
+Risk Assessment:
+Informational.
+
+Evidence:
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-001-Main-Document-Request.png
+
+--------------------------------------------------
+
+TEST 02: SERVER VERSION DISCLOSURE — ADDITIONAL VERIFICATION
+
+Affected URL:
+http://scanme.nmap.org/
+
+Observed Response Header:
+Server: Apache/2.4.7 (Ubuntu)
+
+Observation:
+The Network panel displayed the Apache HTTP Server version in the main document's response headers.
+
+Description:
+The Server response header can identify the software used by the web server to process HTTP requests.
+
+Interpretation:
+This independently corroborates the Apache version disclosure identified during Nmap and OWASP ZAP assessments. It is supporting evidence for the existing version-disclosure finding, not a separate vulnerability.
+
+Cross-Tool Corroboration:
+- Nmap — TEST 03: SERVICE AND VERSION DETECTION
+- OWASP ZAP — TEST 02: APACHE HTTP SERVER VERSION DISCLOSURE
+
+Risk Assessment:
+Supporting evidence for the consolidated Apache version-disclosure finding. The displayed version does not independently establish vulnerability or patch status.
+
+Evidence:
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-002-Apache-Version-Disclosure.png
+
+--------------------------------------------------
+
+TEST 03: MISSING HTTP SECURITY RESPONSE HEADERS
+
+Affected URL:
+http://scanme.nmap.org/
+
+Observation:
+Inspection of the main document's HTTP response headers showed that the following security headers were not present in the displayed response:
+
+- Content-Security-Policy
+- X-Frame-Options
+- X-Content-Type-Options
+
+Description:
+HTTP security response headers allow a website to communicate security policies to compatible browsers. These headers can provide additional protection against certain client-side attacks and unsafe browser behaviours.
+
+Interpretation:
+The inspected main document response did not include the three security headers listed above.
+
+These observations corroborate the corresponding OWASP ZAP alerts:
+- OWASP ZAP TEST 03: MISSING ANTI-CLICKJACKING HEADER
+- OWASP ZAP TEST 04: CONTENT SECURITY POLICY (CSP) HEADER NOT SET
+- OWASP ZAP TEST 06: X-CONTENT-TYPE-OPTIONS HEADER MISSING
+
+Their absence represents an opportunity to strengthen the website's security configuration. It does not independently establish that the website is vulnerable to a specific attack.
+
+Risk Assessment:
+Supporting evidence for the corresponding ZAP findings. The ZAP risk ratings are retained in the OWASP ZAP record; no separate severity is assigned here.
+
+Evidence:
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-003-Missing-Security-Headers.png
+
+--------------------------------------------------
+
+TEST 04: HTTPS CONNECTION AVAILABILITY
+
+Tested URL:
+https://scanme.nmap.org/
+
+Observation:
+An attempt to access the target over HTTPS resulted in a browser error indicating that the website refused the connection.
+
+The HTTP version remained accessible and returned HTTP 200 OK.
+
+Additional Browser Security Observation:
+Chrome Developer Tools' Security panel displayed "This page isn't secure" for the accessible HTTP page. The browser address bar also displayed a "Not secure" indicator.
+
+Description:
+HTTPS uses TLS to protect browser-server communication against interception and unauthorized modification in transit.
+
+Interpretation:
+A secure connection could not be established through the tested HTTPS endpoint at the time of inspection. The accessible HTTP page therefore did not provide TLS encryption for that browser-server connection.
+
+The observed connection failure is limited to the assessment time and does not establish whether HTTPS is permanently unavailable or whether the failure was temporary.
+
+Important Scope Note:
+The HTTPS redirect and HSTS observations recorded in TEST 08 concern Google's external analytics service, not scanme.nmap.org. They must not be interpreted as evidence that the target itself enforces HTTPS or HSTS.
+
+Risk Assessment:
+Potential transport-security concern. The HTTPS endpoint's refusal was observed, but the duration and underlying cause were not determined.
+
+Remediation:
+The system owner should provide an HTTPS endpoint secured with a valid TLS certificate. After HTTPS is correctly configured, HTTP requests should be redirected to HTTPS and HSTS may be enabled with suitable configuration.
+
+Evidence:
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-004-HTTPS-Connection-Failure.png
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-005-HTTP-Security-Overview.png
+
+--------------------------------------------------
+
+TEST 05: COOKIE AND SESSION SECURITY
+
+Affected URL:
+http://scanme.nmap.org/
+
+Observed Cookies:
+- _ga
+- _ga_ZLCVHN7NXS
+- _gid
+
+Observation:
+The Application panel displayed three cookies associated with the .nmap.org domain and the root path (/).
+
+The Secure, HttpOnly, and SameSite columns were blank for the displayed cookies, indicating that these attributes were not explicitly shown as set in the captured view.
+
+Description:
+Cookies are small pieces of information stored by a browser. They may be used for analytics, preferences, and session management. Cookie attributes help control when cookies are transmitted and whether browser-side scripts can access them.
+
+Interpretation:
+The observed cookie names and surrounding page code indicate that these cookies are associated with Google Analytics rather than user authentication.
+
+The absence of a displayed Secure attribute means the cookies were not shown as restricted to HTTPS transmission. The absence of a displayed HttpOnly attribute means they were not shown as protected from JavaScript access. No explicit SameSite attribute was displayed in the captured view; browser default behaviour may still apply.
+
+No authentication or application-session cookie was identified in the available evidence. The observations therefore do not establish an exploitable session-management vulnerability.
+
+Risk Assessment:
+Informational observation. The significance of the missing attributes is limited by the apparent analytics purpose of the cookies and the absence of an identified authentication/session cookie.
+
+Evidence:
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-006-Cookie-and-Session-Security.png
+
+--------------------------------------------------
+
+TEST 06: CLIENT-SIDE STORAGE INSPECTION
+
+Affected URL:
+http://scanme.nmap.org/
+
+Observation:
+The browser's Application panel was inspected to identify information stored by the target origin in browser-accessible storage mechanisms.
+
+The following observations were recorded:
+
+1. Local Storage
+No key-value entries were present under Local Storage for the target origin.
+
+2. Session Storage
+No key-value entries were present under Session Storage for the target origin.
+
+3. IndexedDB
+Chrome Developer Tools displayed "No IndexedDB detected" when inspecting the target origin.
+
+Interpretation:
+No data was observed in the inspected Local Storage or Session Storage areas. The target page did not appear to use IndexedDB during the inspection.
+
+No authentication tokens, session identifiers, personal information, or other sensitive values were observed in these inspected storage mechanisms.
+
+These results are limited to the storage mechanisms listed above. They do not establish that the website does not use cookies, browser cache, or other forms of client-side storage.
+
+Risk Assessment:
+No security issue identified through this inspection.
+
+Evidence:
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-007-Local-Storage-Inspection.png
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-008-Session-Storage-Inspection.png
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-009-IndexedDB-Inspection.png
+
+--------------------------------------------------
+
+TEST 07: SENSITIVE INFORMATION EXPOSURE
+
+Target:
+http://scanme.nmap.org/
+
+Observation:
+A passive inspection of the publicly accessible HTML source, first-party JavaScript resource, and HTTP response information was conducted using Chrome Developer Tools.
+
+The inspection looked for potentially exposed sensitive information, including authentication credentials, API keys, access tokens, database connection details, personal information, and internal infrastructure details.
+
+Inspection Results:
+
+1. HTML Source
+The main HTML document contained public website information, navigation links, resource references, and a Google Analytics tracking identifier. No passwords, authentication credentials, API secrets, or sensitive internal configuration details were identified.
+
+2. First-Party JavaScript
+The first-party JavaScript resource nst.js?v=2 was inspected. The script primarily handles website navigation, menu interactions, responsive layout adjustments, and related interface functionality.
+
+No hardcoded credentials, authentication tokens, private API keys, or sensitive internal configuration information were identified in the inspected source.
+
+3. HTTP Response Information
+The main document's HTTP response headers were inspected. The response disclosed:
+Server: Apache/2.4.7 (Ubuntu)
+
+This server banner had already been identified and documented in the Nmap and OWASP ZAP assessments and in Browser Developer Tools TEST 02. It is not recorded as a separate finding here.
+
+Interpretation:
+The inspected HTML source, first-party JavaScript, and HTTP response information did not reveal new sensitive information exposure. The Apache server version remains part of the previously documented information-disclosure finding.
+
+Risk Assessment:
+No new sensitive information exposure identified during this inspection.
+
+Limitations:
+The inspection was limited to the publicly accessible HTML document, the inspected first-party JavaScript resource, and the observed HTTP response information. It does not establish that all website resources or server-side components are free from sensitive information exposure.
+
+Evidence:
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-010-Sensitive-Information-HTML-Inspection.png
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-011-First-Party-JavaScript-Inspection.png
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-012-HTTP-Response-Information-Inspection.png
+
+--------------------------------------------------
+
+TEST 08: EXTERNALLY LOADED JAVASCRIPT RESOURCES
+
+Affected Page:
+http://scanme.nmap.org/
+
+Identified External JavaScript Resources:
+1. Google Analytics:
+https://www.google-analytics.com/analytics.js
+
+2. Google Tag Manager:
+https://www.googletagmanager.com/gtag/js?id=G-ZLCVHN7NXS...
+
+Observation:
+The Network panel showed that the target page requested JavaScript resources hosted by Google Analytics and Google Tag Manager.
+
+The inspected external JavaScript resources were retrieved over HTTPS.
+
+An analytics script request initially used an HTTP URL and received a 307 Internal Redirect. Chrome Developer Tools identified HSTS as the reason for the internal redirect to the HTTPS URL. This redirect related to the Google Analytics host, not the scanme.nmap.org host.
+
+The first-party navigation script was also present:
+http://scanme.nmap.org/shared/js/nst.js?v=2
+
+Interpretation:
+The target page relies on third-party JavaScript services for analytics. This introduces an external dependency that should be considered when reviewing the security and integrity of resources loaded by the page.
+
+OWASP ZAP TEST 05: SUBRESOURCE INTEGRITY ATTRIBUTE MISSING separately identified that the Google Analytics script reference did not include an integrity attribute. The Network inspection corroborates that the external script is requested; the missing SRI attribute is supported by the ZAP alert and inspected HTML source.
+
+No compromise or malicious behaviour by the external services was observed during this passive inspection.
+
+Risk Assessment:
+Informational observation that supports the existing SRI finding. No independent vulnerability was established through this inspection.
+
+Evidence:
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-013-External-JavaScript-Resources.png
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-014-Google-Tag-Manager-Request.png
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-015-HTTPS-Redirect.png
+
+--------------------------------------------------
+
+TEST 09: FORM AND INPUT SECURITY REVIEW
+
+Affected URL:
+http://scanme.nmap.org/
+
+Observation:
+Inspection of the website's HTML structure identified two search forms:
+- Header search form: nst-head-search
+- Footer search form: nst-foot-search
+
+Both forms use the relative action /search/ and contain a search input with the name attribute q and input type search.
+
+Neither form explicitly specifies a submission method. The browser therefore uses GET as the default method.
+
+Interpretation:
+Both forms submit search queries to the same website. No external form destinations, password fields, or other sensitive input fields were identified during the inspection.
+
+Because the page is accessed over HTTP, submitted search queries are transmitted without TLS encryption. GET parameters may also be recorded in browser history and server logs. The transport-encryption concern is already documented in TEST 04 and is not duplicated as a separate form finding.
+
+No distinct form-configuration vulnerability was established.
+
+Risk Assessment:
+No independent form-related vulnerability identified. The lack of transport encryption is addressed under TEST 04.
+
+Evidence:
+Task-01/03-Browser-DevTools/Images/Task-01-03-Browser-DevTools-Images-016-Form-and-Input-Security-Review.png
+
+==================================================
+END OF BROWSER DEVELOPER TOOLS FINDINGS
+==================================================

@@ -1,0 +1,288 @@
+==================================================
+TASK 01 — OWASP ZAP ASSESSMENT
+Target: scanme.nmap.org
+Base URL: http://scanme.nmap.org/
+Assessment Type: Passive Analysis
+Tool: OWASP ZAP 2.17.1
+Testing Date: 02 December 2026
+Testing Time: Not recorded in the source notes
+==================================================
+
+TEST 01: PASSIVE SCAN OVERVIEW
+
+Observation:
+OWASP ZAP identified multiple security-related alerts while the target and links encountered during browsing were inspected.
+
+Total alerts displayed: 17
+
+The alerts included potential security misconfigurations, missing HTTP security headers, information disclosure, software version identification, and informational observations.
+
+Description:
+The passive scanner examines observed HTTP requests and responses for indicators of potential security weaknesses without deliberately exploiting the target.
+
+Interpretation:
+The alert count does not represent the number of confirmed vulnerabilities. Alerts were reviewed individually, with attention to the affected URL, evidence, risk rating, and confidence level.
+
+The session included requests to multiple domains reached while browsing the site. This document records only observations supported as relevant to scanme.nmap.org. Alerts attributable only to other domains, third-party services, duplicate observations, or informational application characteristics are not treated as findings against the target.
+
+Assessment Outcome:
+Five distinct target-related security finding categories are documented below. Related alerts and repeated instances are consolidated rather than counted as separate vulnerabilities.
+
+Evidence:
+Task-01/02-OWASP-ZAP/Images/Task-01-02-OWASP-ZAP-Images-001-Passive-Scan.png
+
+--------------------------------------------------
+
+TEST 02: APACHE HTTP SERVER VERSION DISCLOSURE
+
+Primary Alert:
+Apache HTTP Server Version with Known Vulnerabilities
+
+Primary Affected URL:
+http://scanme.nmap.org/shared/css/nst.css?v=2
+
+Primary ZAP Risk:
+High
+
+Primary ZAP Confidence:
+Low
+
+Observed Version:
+Apache/2.4.7 (Ubuntu)
+
+Additional Related Observations:
+1. URL:
+http://scanme.nmap.org/search/?q=
+
+ZAP alert:
+In Page Banner Information Leak
+
+ZAP risk: Low
+ZAP confidence: High
+
+The request returned HTTP 404 Not Found. The response content included the Apache version banner.
+
+2. URL:
+http://scanme.nmap.org/shared/css/nst.css?v=2
+
+ZAP alert:
+Server Leaks Version Information via "Server" HTTP Response Header Field
+
+ZAP risk: Low
+ZAP confidence: High
+
+The response header disclosed:
+Server: Apache/2.4.7 (Ubuntu)
+
+Observation:
+The target disclosed Apache HTTP Server version information through its Server response header. ZAP also identified the version string in the response content of the target's search endpoint.
+
+Description:
+Server response headers and server-generated response content can disclose information about the software running on a web server.
+
+Explanation:
+Software version information can help an external observer identify the technologies used by a website and research potentially applicable security weaknesses.
+
+Interpretation:
+The Apache version disclosure is supported by multiple observations in the ZAP session. Nmap service and version detection and Browser Developer Tools also identified the Apache/2.4.7 (Ubuntu) banner.
+
+The primary ZAP alert was rated High risk with Low confidence. The related banner and systemic Server-header alerts were rated Low risk with High confidence. These are related indicators of the same version disclosure and are consolidated into one finding.
+
+Some Linux distributions apply security patches without changing the displayed upstream version number. Therefore, the version banner does not independently confirm that the installed package is vulnerable.
+
+Cross-Tool Corroboration:
+- Nmap — TEST 03: SERVICE AND VERSION DETECTION identified Apache httpd 2.4.7 (Ubuntu) on port 80.
+- Browser Developer Tools — TEST 02: SERVER VERSION DISCLOSURE — ADDITIONAL VERIFICATION observed Server: Apache/2.4.7 (Ubuntu) in the main document response.
+
+Risk Assessment:
+Confirmed information disclosure. The presence of a known exploitable vulnerability remains unverified. Retain the ZAP alert ratings as tool-reported values; do not interpret the High/Low-confidence alert as proof of exploitability.
+
+Remediation:
+The system owner should verify the installed Apache package version and security patch status against the operating system vendor's advisories. Apply required security updates. Configure the server to minimize unnecessary version disclosure through response headers and server-generated error pages.
+
+Evidence:
+Task-01/02-OWASP-ZAP/Images/Task-01-02-OWASP-ZAP-Images-002-Apache-Version-Disclosure.png
+Task-01/02-OWASP-ZAP/Images/Task-01-02-OWASP-ZAP-Images-006-Apache-Version-Additional-Evidence.png
+
+--------------------------------------------------
+
+TEST 03: MISSING ANTI-CLICKJACKING HEADER
+
+Affected URL:
+http://scanme.nmap.org/
+
+ZAP Risk:
+Medium
+
+ZAP Confidence:
+Medium
+
+Evidence:
+The inspected response did not include an X-Frame-Options header or a Content-Security-Policy frame-ancestors directive.
+
+Observation:
+OWASP ZAP identified that the target response did not provide a framing restriction through X-Frame-Options or the CSP frame-ancestors directive.
+
+Description:
+Anti-clickjacking protections restrict whether a webpage can be embedded in frames by other websites.
+
+Explanation:
+Clickjacking attempts to deceive a user into interacting with a page through an embedded or disguised interface. Framing restrictions help reduce this risk.
+
+Interpretation:
+The inspected response lacked the anti-clickjacking control checked by ZAP. This identifies a missing security control; it does not independently demonstrate that an exploitable clickjacking attack is possible.
+
+Cross-Tool Corroboration:
+Browser Developer Tools — TEST 03: MISSING HTTP SECURITY RESPONSE HEADERS also found that X-Frame-Options was absent from the inspected main document response.
+
+Risk Assessment:
+Medium, as classified by ZAP. Exploitability was not tested because the assessment was limited to passive and read-only inspection.
+
+Remediation:
+Configure an appropriate X-Frame-Options response header, such as DENY or SAMEORIGIN, or implement a suitable Content-Security-Policy frame-ancestors directive.
+
+Evidence:
+Task-01/02-OWASP-ZAP/Images/Task-01-02-OWASP-ZAP-Images-003-Anti-Clickjacking-Header.png
+
+--------------------------------------------------
+
+TEST 04: CONTENT SECURITY POLICY (CSP) HEADER NOT SET
+
+Affected URL:
+http://scanme.nmap.org/
+
+ZAP Risk:
+Medium
+
+ZAP Confidence:
+High
+
+Evidence:
+Content-Security-Policy header not detected.
+
+Observation:
+OWASP ZAP identified that the target's main HTTP response did not include a Content-Security-Policy header.
+
+ZAP also reported the missing header on the /search/?q= endpoint, which returned HTTP 404 Not Found. This is a supplementary observation under the same finding.
+
+Description:
+Content Security Policy (CSP) allows a website to define trusted sources for scripts, stylesheets, images, frames, and other resources.
+
+Explanation:
+An appropriately configured CSP can provide an additional layer of protection against some client-side attacks, including certain forms of cross-site scripting and data injection.
+
+Interpretation:
+The inspected response did not implement a Content-Security-Policy header. Its absence represents an opportunity to strengthen browser-side security; it does not establish that the website contains an XSS vulnerability.
+
+Cross-Tool Corroboration:
+Browser Developer Tools — TEST 03: MISSING HTTP SECURITY RESPONSE HEADERS also found no Content-Security-Policy header in the inspected main document response.
+
+Risk Assessment:
+Medium, as classified by ZAP. No specific client-side exploit was demonstrated.
+
+Remediation:
+The system owner should define and deploy an appropriate Content-Security-Policy response header based on the site's required scripts, stylesheets, images, frames, and other resources. The policy should be tested to avoid unintentionally breaking legitimate site functionality.
+
+Evidence:
+Task-01/02-OWASP-ZAP/Images/Task-01-02-OWASP-ZAP-Images-004-CSP-Header-Missing.png
+
+--------------------------------------------------
+
+TEST 05: SUBRESOURCE INTEGRITY ATTRIBUTE MISSING
+
+Affected URL:
+http://scanme.nmap.org/
+
+ZAP Risk:
+Medium
+
+ZAP Confidence:
+High
+
+Identified External Resource:
+https://www.google-analytics.com/analytics.js
+
+Observation:
+OWASP ZAP identified a reference to an externally hosted JavaScript resource that did not include a Subresource Integrity (SRI) attribute.
+
+The observed HTML included a preload reference to the Google Analytics script without an integrity attribute.
+
+Description:
+Subresource Integrity (SRI) allows a browser to verify an externally hosted script or stylesheet against a predefined cryptographic hash.
+
+Explanation:
+Without an integrity value, the browser does not perform this hash-based verification for the referenced resource. SRI can provide an additional safeguard against unexpected modification of externally hosted resources.
+
+Interpretation:
+The Google Analytics script reference was identified without SRI. This is a potential hardening opportunity. SRI suitability depends on whether the external resource is stable and whether its provider's update process is compatible with maintaining a valid integrity hash.
+
+Cross-Tool Corroboration:
+Browser Developer Tools — TEST 08: EXTERNALLY LOADED JAVASCRIPT RESOURCES independently confirmed that Google Analytics JavaScript was requested by the target page. This corroborates the presence of the external dependency, while the missing integrity attribute is evidenced by the inspected HTML/ZAP alert.
+
+Risk Assessment:
+Medium, as classified by ZAP. No malicious modification or compromise of the external resource was observed.
+
+Remediation:
+Evaluate externally hosted scripts and stylesheets for SRI suitability. Where appropriate, configure valid integrity hashes and the required crossorigin attribute. For resources that change dynamically and are unsuitable for SRI, assess alternative dependency and update controls.
+
+Evidence:
+Task-01/02-OWASP-ZAP/Images/Task-01-02-OWASP-ZAP-Images-005-Subresource-Integrity-Missing.png
+
+--------------------------------------------------
+
+TEST 06: X-CONTENT-TYPE-OPTIONS HEADER MISSING
+
+Affected URL:
+http://scanme.nmap.org/
+
+ZAP Risk:
+Low
+
+ZAP Confidence:
+Medium
+
+Evidence:
+X-Content-Type-Options header was not set to nosniff.
+
+Observation:
+OWASP ZAP identified that the target's HTTP responses did not include the X-Content-Type-Options header configured with the value nosniff.
+
+The alert was associated with the main document and multiple target-hosted resources, including JavaScript and CSS files.
+
+Description:
+The X-Content-Type-Options response header instructs compatible browsers not to perform MIME-type sniffing.
+
+Explanation:
+MIME sniffing occurs when a browser attempts to infer a resource's content type from its contents instead of relying solely on the declared Content-Type. In some circumstances, unexpected interpretation of content can introduce security risks.
+
+Interpretation:
+The inspected target responses did not provide the X-Content-Type-Options: nosniff header. This is a security-hardening opportunity. The alert does not establish that a resource was interpreted as an unsafe MIME type or that an exploit was possible.
+
+Cross-Tool Corroboration:
+Browser Developer Tools — TEST 03: MISSING HTTP SECURITY RESPONSE HEADERS also found that X-Content-Type-Options was absent from the inspected main document response.
+
+Risk Assessment:
+Low, as classified by ZAP. Practical impact depends on the content served and browser handling.
+
+Remediation:
+Configure relevant target responses to include:
+X-Content-Type-Options: nosniff
+
+Ensure that appropriate Content-Type values are also configured for resources served by the website.
+
+Evidence:
+Task-01/02-OWASP-ZAP/Images/Task-01-02-OWASP-ZAP-Images-007-X-Content-Type-Options-Missing.png
+
+--------------------------------------------------
+
+ASSESSMENT LIMITATIONS AND SCOPE
+
+This assessment was passive. No exploitation, authentication bypass, brute-force activity, destructive testing, or modification of the target was performed.
+
+The ZAP session displayed 17 alerts across the browsing session. Alerts attributable only to other domains or third-party endpoints, as well as duplicate and informational observations, were excluded from findings against scanme.nmap.org.
+
+The documented findings describe observed configurations and information disclosure. They do not represent proof that the target was compromised or that every reported condition is exploitable.
+
+==================================================
+END OF OWASP ZAP FINDINGS
+==================================================
